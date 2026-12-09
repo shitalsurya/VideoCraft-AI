@@ -1,0 +1,6 @@
+{
+  "name": "AI VIDEO CREATIVE STUDIO",
+  "description": "From Idea to Production-Ready AI Video — plan concepts, scripts, storyboards, and Google Flow-ready production packs without prompt engineering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

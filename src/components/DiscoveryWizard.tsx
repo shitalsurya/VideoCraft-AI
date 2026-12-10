@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Pencil } from 'lucide-react';
 import type { DiscoveryAnswers } from '../types/studio';
 
@@ -210,6 +210,10 @@ export function DiscoveryWizard({
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [editingField, setEditingField] = useState<keyof DiscoveryAnswers | null>(null);
   const [showSummary, setShowSummary] = useState(completed);
+
+  useEffect(() => {
+    setShowSummary(completed);
+  }, [completed]);
 
   const safeIndex = Math.min(Math.max(stepIndex, 0), questions.length - 1);
   const currentQ = questions[safeIndex];

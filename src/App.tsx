@@ -8,7 +8,7 @@ import { ScriptStage } from './components/ScriptStage';
 import { StoryboardStage } from './components/StoryboardStage';
 import { StudioShell } from './components/StudioShell';
 import { TrendPulseStage } from './components/TrendPulseStage';
-import { WelcomeScreen } from './components/WelcomeScreen';
+import { WelcomeScreen, type SamplePresetId } from './components/WelcomeScreen';
 import {
   fetchConcepts,
   fetchFlowPrompts,
@@ -129,6 +129,56 @@ export default function App() {
       },
       discoveryStepIndex: prev.discovery.mode === mode ? prev.discoveryStepIndex : 0,
     }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStartSample = (preset: SamplePresetId) => {
+    const sampleDiscovery: DiscoveryAnswers =
+      preset === 'sample_ad_cold_brew'
+        ? {
+            ...INITIAL_PROJECT_STATE.discovery,
+            mode: 'ad',
+            productAndBenefit:
+              'Artisanal Cold Brew Coffee — smooth, cafe-grade iced coffee at home in 10 seconds',
+            targetCustomer: 'Busy remote workers',
+            goalAndCta: 'Shop Online',
+            existingAssets: 'I have real product/brand photos for Flow Ingredients',
+            platform: 'Reels / Shorts / TikTok (Auto-sets 9:16)',
+            aspectRatio: '9:16',
+            duration: '15s Punchy Hook',
+            language: 'English',
+            lookAndVibe: 'Bold & energetic commercial',
+          }
+        : {
+            ...INITIAL_PROJECT_STATE.discovery,
+            mode: 'reel',
+            topicAndIdea: '3 Morning Habits That Double Your Focus',
+            targetAudience: 'Students & young professionals',
+            viewerTakeaway: 'Save & share',
+            visualAnchor: 'Consistent main character/host',
+            platform: 'Reels / Shorts / TikTok (Auto-sets 9:16)',
+            aspectRatio: '9:16',
+            duration: '30s Standard',
+            language: 'English',
+            lookAndVibe: 'Warm & friendly lifestyle',
+          };
+
+    setTrendsError(null);
+    setConceptsError(null);
+    setScriptError(null);
+    setStoryboardError(null);
+    setFlowError(null);
+    setRefineError(null);
+    setLastRefinedLabel(null);
+
+    setState({
+      ...INITIAL_PROJECT_STATE,
+      currentStage: 'discovery',
+      highestUnlockedIndex: stageIndex('trends'),
+      discovery: sampleDiscovery,
+      discoveryStepIndex: 7,
+      discoveryCompleted: true,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -397,11 +447,16 @@ export default function App() {
 
   const selectedConcept = state.concepts.find((c) => c.id === state.selectedConceptId);
   const highestStageObj = STAGES[Math.min(state.highestUnlockedIndex, STAGES.length - 1)];
+  const savedProjectSummary =
+    state.discovery.mode === 'ad'
+      ? state.discovery.productAndBenefit || 'In-progress advertisement project'
+      : state.discovery.topicAndIdea || 'In-progress reel production project';
 
   return (
     <StudioShell
       currentStage={state.currentStage}
       highestUnlockedIndex={state.highestUnlockedIndex}
+      hasCompletedPack={Boolean(state.flowData)}
       onSelectStage={navigateTo}
       onResetProject={handleResetProject}
       darkMode={darkMode}
@@ -411,10 +466,13 @@ export default function App() {
       {state.currentStage === 'welcome' && (
         <WelcomeScreen
           onSelectMode={handleSelectMode}
+          onStartSample={handleStartSample}
           hasInProgressProject={state.highestUnlockedIndex > 0}
+          savedProjectSummary={savedProjectSummary}
           currentMode={state.discovery.mode}
           highestUnlockedStageLabel={highestStageObj.shortLabel}
           onResumeProject={() => navigateTo(highestStageObj.id)}
+          onResetProject={handleResetProject}
         />
       )}
 

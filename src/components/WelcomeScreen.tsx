@@ -1,110 +1,186 @@
-import { useState } from 'react';
-import { ArrowRight, Clapperboard, Film, PlayCircle } from 'lucide-react';
-import type { ProductionMode, StageId } from '../types/studio';
+import {
+  ArrowRight,
+  Check,
+  Coffee,
+  Film,
+  Megaphone,
+  PlayCircle,
+  RotateCcw,
+  Sunrise,
+} from 'lucide-react';
+import type { ProductionMode } from '../types/studio';
+
+export type SamplePresetId = 'sample_ad_cold_brew' | 'sample_reel_morning_focus';
 
 interface WelcomeScreenProps {
   onSelectMode: (mode: ProductionMode) => void;
+  onStartSample: (preset: SamplePresetId) => void;
   hasInProgressProject: boolean;
+  savedProjectSummary: string;
   currentMode: ProductionMode;
   highestUnlockedStageLabel: string;
   onResumeProject: () => void;
-  onJumpToStage?: (stage: StageId) => void;
+  onResetProject: () => void;
 }
 
-const AD_IMAGE_PATH = '/src/assets/images/mode_ad_studio_1796809029715.jpg';
-const REEL_IMAGE_PATH = '/src/assets/images/mode_reel_studio_1796809029672.jpg';
+const MODE_1_CHECKLIST = [
+  'Product-consistent Flow Ingredients prompts',
+  'High-converting Hook-to-CTA commercial script',
+  'Scene-by-scene Veo camera & SFX shot cards',
+];
+
+const MODE_2_CHECKLIST = [
+  'Consistent main character & visual anchor prompts',
+  'Retention-focused storytelling or educational script',
+  'Pacing, transitions, and Veo camera direction',
+];
 
 export function WelcomeScreen({
   onSelectMode,
+  onStartSample,
   hasInProgressProject,
+  savedProjectSummary,
   currentMode,
   highestUnlockedStageLabel,
   onResumeProject,
+  onResetProject,
 }: WelcomeScreenProps) {
-  const [adImgFailed, setAdImgFailed] = useState(false);
-  const [reelImgFailed, setReelImgFailed] = useState(false);
-
   return (
-    <div className="space-y-10">
-      {/* Hero Intro */}
-      <section className="max-w-3xl space-y-4">
-        <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-          From Idea to Production-Ready AI Video
-        </p>
-        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
-          AI VIDEO CREATIVE STUDIO
-        </h1>
-        <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-          Turn a plain-English idea into a complete creative concept, time-coded script, visual
-          storyboard, and copy-pasteable Google Flow shot pack — no prompt engineering required.
-        </p>
-
-        {hasInProgressProject && (
-          <div className="pt-2">
+    <div className="space-y-6">
+      {/* Conditional Slim Resume Draft Banner */}
+      {hasInProgressProject && (
+        <div className="rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/80 dark:bg-blue-950/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 text-xs sm:text-sm">
+            <span className="font-semibold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+              Saved Draft ({currentMode === 'ad' ? 'Ad' : 'Reel'} · {highestUnlockedStageLabel}):
+            </span>
+            <span className="text-slate-700 dark:text-slate-200 truncate max-w-md">
+              {savedProjectSummary}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onResumeProject}
-              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PlayCircle className="w-4 h-4 shrink-0" />
-              <span>
-                Resume Your {currentMode === 'ad' ? 'Advertisement' : 'Reel'} Project (
-                {highestUnlockedStageLabel})
-              </span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
+              <PlayCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>Resume Your Saved Project</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={onResetProject}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              <span>Start Fresh</span>
             </button>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* Compact Hero Header & 1-Click Sample Projects */}
+      <section className="max-w-4xl space-y-3.5">
+        <div className="inline-flex items-center px-3 py-1 rounded-full border border-blue-200/90 dark:border-blue-800/80 bg-blue-50/80 dark:bg-blue-950/50 text-[11px] font-semibold tracking-wider text-blue-700 dark:text-blue-300">
+          POWERED BY GEMINI • BUILT FOR GOOGLE FLOW
+        </div>
+
+        <div className="space-y-2">
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.14]">
+            From Idea to Production-Ready AI Video
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+            Plan commercial ads and viral reels in minutes—complete with live web trends, visual
+            storyboards, downloadable reference assets, and copy-paste Veo prompts.
+          </p>
+        </div>
+
+        {/* Compact Instant Demo Action Bar */}
+        <div className="pt-1 flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            New here? Test with a 1-click sample:
+          </span>
+          <button
+            type="button"
+            onClick={() => onStartSample('sample_ad_cold_brew')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131926] hover:border-blue-500 dark:hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-300 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Coffee className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>Sample Ad: Cold Brew Coffee (15s)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onStartSample('sample_reel_morning_focus')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131926] hover:border-purple-500 dark:hover:border-purple-400 hover:text-purple-600 dark:hover:text-purple-300 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Sunrise className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
+            <span>Sample Reel: 3 Morning Focus Habits (30s)</span>
+          </button>
+        </div>
       </section>
 
-      {/* Two Large Clickable Mode Cards */}
-      <section aria-label="Choose your production mode" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      {/* Clean, Image-Free Interactive Mode Cards (Above the Fold) */}
+      <section
+        aria-label="Choose your production mode"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch"
+      >
         {/* MODE 1: AI ADVERTISEMENT CREATOR */}
         <button
           type="button"
           onClick={() => onSelectMode('ad')}
-          className="group text-left flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] overflow-hidden hover:border-blue-500 dark:hover:border-blue-500 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="group text-left flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] overflow-hidden hover:-translate-y-1 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-xl hover:shadow-slate-900/5 dark:hover:shadow-black/40 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
-          <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-            {!adImgFailed ? (
-              <img
-                src={AD_IMAGE_PATH}
-                alt="Minimalist commercial product film studio with stone plinth and cinema lens"
-                referrerPolicy="no-referrer"
-                onError={() => setAdImgFailed(true)}
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 text-slate-500 dark:text-slate-400">
-                <Clapperboard className="w-10 h-10" />
-                <span className="text-sm font-medium">Commercial Product Studio</span>
+          <div className="p-6 space-y-5 flex-1">
+            {/* Top Row: 48x48 Icon Badge + MODE 1 Pill & Category Eyebrow */}
+            <div className="flex items-start gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <Megaphone className="w-6 h-6" />
               </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            <span className="absolute bottom-3 left-4 text-xs font-medium text-white/95">
-              Product Ads · Brand Campaigns · Social Promos
-            </span>
-          </div>
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 text-[11px] font-bold tracking-wide">
+                  MODE 1
+                </span>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Product Ads • Brand Campaigns • Social Promos
+                </p>
+              </div>
+            </div>
 
-          <div className="p-6 flex-1 flex flex-col justify-between gap-5">
-            <div className="space-y-2.5">
-              <div className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                Mode 1
-              </div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+            {/* Title & Description */}
+            <div className="space-y-1.5">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 MODE 1: AI ADVERTISEMENT CREATOR
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Built for product ads, service promotions, brand campaigns, and high-converting
-                social ads. Guides you from customer benefit and CTA to product-consistent Flow
-                Ingredients.
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                Built for product ads, service promotions, and brand campaigns. Guides you from
+                customer benefit and CTA to product-consistent Flow prompts.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-blue-600 dark:text-blue-400">
-              <span>Start Advertisement Workflow</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            {/* Structured What You Get Checklist */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+                What you get
+              </div>
+              <ul className="space-y-2">
+                {MODE_1_CHECKLIST.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200"
+                  >
+                    <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+          </div>
+
+          {/* Bottom Full-Width Action Footer */}
+          <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 group-hover:bg-blue-600 transition-colors flex items-center justify-between text-sm font-semibold text-blue-600 dark:text-blue-400 group-hover:text-white">
+            <span>Start Advertisement Workflow</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>
 
@@ -112,55 +188,65 @@ export function WelcomeScreen({
         <button
           type="button"
           onClick={() => onSelectMode('reel')}
-          className="group text-left flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] overflow-hidden hover:border-blue-500 dark:hover:border-blue-500 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="group text-left flex flex-col justify-between rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] overflow-hidden hover:-translate-y-1 hover:border-purple-500 dark:hover:border-purple-500 hover:shadow-xl hover:shadow-slate-900/5 dark:hover:shadow-black/40 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
         >
-          <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-            {!reelImgFailed ? (
-              <img
-                src={REEL_IMAGE_PATH}
-                alt="Cinematic documentary camera monitor framing a golden hour urban avenue"
-                referrerPolicy="no-referrer"
-                onError={() => setReelImgFailed(true)}
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 text-slate-500 dark:text-slate-400">
-                <Film className="w-10 h-10" />
-                <span className="text-sm font-medium">Storytelling & Reel Studio</span>
+          <div className="p-6 space-y-5 flex-1">
+            {/* Top Row: 48x48 Icon Badge + MODE 2 Pill & Category Eyebrow */}
+            <div className="flex items-start gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <Film className="w-6 h-6" />
               </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            <span className="absolute bottom-3 left-4 text-xs font-medium text-white/95">
-              Cinematic Storytelling · Educational · Social Reels
-            </span>
-          </div>
+              <div className="space-y-1 min-w-0">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[11px] font-bold tracking-wide">
+                  MODE 2
+                </span>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Cinematic Storytelling • Educational • Social Reels
+                </p>
+              </div>
+            </div>
 
-          <div className="p-6 flex-1 flex flex-col justify-between gap-5">
-            <div className="space-y-2.5">
-              <div className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                Mode 2
-              </div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+            {/* Title & Description */}
+            <div className="space-y-1.5">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 MODE 2: AI REEL PRODUCTION CREATOR
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Built for cinematic storytelling, educational explainers, and shareable social
-                reels. Structures your hook, visual anchor, pacing, and scene-by-scene Veo camera
-                direction.
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                Built for cinematic storytelling, educational explainers, and shareable reels.
+                Structures your hook, visual anchor, pacing, and Veo direction.
               </p>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-blue-600 dark:text-blue-400">
-              <span>Start Reel Production Workflow</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            {/* Structured What You Get Checklist */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+                What you get
+              </div>
+              <ul className="space-y-2">
+                {MODE_2_CHECKLIST.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200"
+                  >
+                    <Check className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+          </div>
+
+          {/* Bottom Full-Width Action Footer */}
+          <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 group-hover:bg-purple-600 transition-colors flex items-center justify-between text-sm font-semibold text-purple-600 dark:text-purple-400 group-hover:text-white">
+            <span>Start Reel Production Workflow</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </button>
       </section>
 
-      {/* Plain-English Workflow Overview + Capability Note */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] p-6 sm:p-7 space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      {/* Compact 4-Step Workflow Strip & Google Flow Capability Note */}
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131926] p-5 sm:p-6 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="space-y-1">
             <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               01 · Guided Brief & Trends
@@ -207,7 +293,7 @@ export function WelcomeScreen({
           </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
             How this works with Google Flow:
           </strong>{' '}

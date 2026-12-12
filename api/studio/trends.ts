@@ -1,4 +1,4 @@
-import { generateTrendPulse } from '../../server/gemini';
+import { generateTrendPulse } from '../../server/gemini.js';
 import {
   handleApiError,
   readJsonBody,
@@ -6,8 +6,8 @@ import {
   sendJson,
   type VercelRequest,
   type VercelResponse,
-} from '../../server/http';
-import type { DiscoveryAnswers } from '../../src/types/studio';
+} from '../../server/http.js';
+import type { DiscoveryAnswers } from '../../src/types/studio.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!requireMethod(req, res, 'POST')) return;

@@ -10,7 +10,7 @@ import type {
   StoryboardScene,
   TrendItem,
   TrendPulseData,
-} from '../src/types/studio';
+} from '../src/types/studio.js';
 
 const MODEL = 'gemini-3.5-flash-lite';
 

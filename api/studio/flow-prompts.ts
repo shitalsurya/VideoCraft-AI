@@ -1,4 +1,4 @@
-import { generateFlowPrompts } from '../../server/gemini';
+import { generateFlowPrompts } from '../../server/gemini.js';
 import {
   handleApiError,
   readJsonBody,
@@ -6,13 +6,13 @@ import {
   sendJson,
   type VercelRequest,
   type VercelResponse,
-} from '../../server/http';
+} from '../../server/http.js';
 import type {
   ConceptCard,
   DiscoveryAnswers,
   ScriptData,
   StoryboardScene,
-} from '../../src/types/studio';
+} from '../../src/types/studio.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!requireMethod(req, res, 'POST')) return;

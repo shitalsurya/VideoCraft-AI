@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ApiError } from './gemini';
+import { ApiError } from './gemini.js';
 
 export type VercelRequest = IncomingMessage & {
   body?: unknown;

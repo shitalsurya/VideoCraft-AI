@@ -12,7 +12,7 @@ import {
   refineConcept,
   refineSingleIngredient,
   refineSingleScene,
-} from './server/gemini';
+} from './server/gemini.js';
 import type {
   ConceptCard,
   DiscoveryAnswers,
@@ -21,7 +21,7 @@ import type {
   ScriptData,
   StoryboardScene,
   TrendItem,
-} from './src/types/studio';
+} from './src/types/studio.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

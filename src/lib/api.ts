@@ -8,6 +8,8 @@ import type {
   StoryboardScene,
   TrendItem,
   TrendPulseData,
+  VaultDiscoveryInput,
+  VaultVideoItem,
 } from '../types/studio';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
@@ -21,6 +23,13 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
   }
   return data as T;
+}
+
+export async function fetchContentVaultPlan(
+  input: VaultDiscoveryInput
+): Promise<VaultVideoItem[]> {
+  const res = await postJson<{ items: VaultVideoItem[] }>('/api/studio/vault', input);
+  return res.items;
 }
 
 export function fetchTrendPulse(discovery: DiscoveryAnswers): Promise<TrendPulseData> {

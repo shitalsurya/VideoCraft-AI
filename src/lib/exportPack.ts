@@ -1,4 +1,4 @@
-import type { StudioProjectState } from '../types/studio';
+import type { StudioProjectState, VaultDiscoveryInput, VaultVideoItem } from '../types/studio';
 
 export function buildProductionPackMarkdown(state: StudioProjectState): string {
   const { discovery, trendPulse, selectedTrendIds, skippedTrends, concepts, selectedConceptId, script, storyboard, flowData } =
@@ -183,4 +183,60 @@ export function downloadTextFile(content: string, filename: string, mime = 'text
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export function buildVaultCsv(
+  items: VaultVideoItem[],
+  discovery: VaultDiscoveryInput
+): string {
+  const headers = [
+    'ID',
+    'Week',
+    'Pillar',
+    'Topic',
+    'Hook',
+    'Status',
+    'Skill / Product',
+    'Target Audience',
+    'Primary Goal',
+    'Saved Script Title',
+    'Saved Script Voiceover',
+    'Saved Scene Prompts Count',
+    'Last Updated',
+  ];
+
+  const rows = items.map((item) => {
+    const scriptVo = item.savedScript
+      ? item.savedScript.scenes.map((s) => `[${s.timecode}] ${s.voiceover}`).join(' | ')
+      : '';
+    return [
+      item.id,
+      item.week,
+      item.pillar,
+      item.topic,
+      item.hook,
+      item.status === 'ready' ? 'Ready' : 'Planned',
+      discovery.skillOrProduct,
+      discovery.audience,
+      discovery.primaryGoal,
+      item.savedScript?.title ?? '',
+      scriptVo,
+      item.savedFlowData?.shotCards.length ?? 0,
+      item.updatedAt ? new Date(item.updatedAt).toLocaleString() : '',
+    ]
+      .map(escapeCsvCell)
+      .join(',');
+  });
+
+  // Include UTF-8 BOM so Excel and Google Sheets render characters cleanly
+  return `\uFEFF${[headers.map(escapeCsvCell).join(','), ...rows].join('\r\n')}`;
 }

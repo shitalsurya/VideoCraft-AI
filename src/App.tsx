@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConceptsStage } from './components/ConceptsStage';
+import { ContentVaultStage } from './components/ContentVaultStage';
 import { DiscoveryWizard } from './components/DiscoveryWizard';
 import { FlowPromptsStage } from './components/FlowPromptsStage';
 import { ProductionPackStage } from './components/ProductionPackStage';
@@ -11,6 +12,7 @@ import { TrendPulseStage } from './components/TrendPulseStage';
 import { WelcomeScreen, type SamplePresetId } from './components/WelcomeScreen';
 import {
   fetchConcepts,
+  fetchContentVaultPlan,
   fetchFlowPrompts,
   fetchRefinedConcept,
   fetchScript,
@@ -28,10 +30,41 @@ import {
   type ScriptData,
   type StageId,
   type StudioProjectState,
+  type VaultDiscoveryInput,
+  type VaultVideoItem,
 } from './types/studio';
 
 const STORAGE_KEY = 'ai_video_creative_studio_project_v1';
+const VAULT_STORAGE_KEY = 'ai_video_creative_studio_vault_v1';
 const THEME_KEY = 'ai_video_creative_studio_theme_v1';
+
+const INITIAL_VAULT_DISCOVERY: VaultDiscoveryInput = {
+  skillOrProduct: '',
+  audience: '',
+  primaryGoal: 'Promote my own service/home product',
+};
+
+interface SavedVaultData {
+  discovery: VaultDiscoveryInput;
+  items: VaultVideoItem[];
+}
+
+function loadSavedVault(): SavedVaultData {
+  try {
+    const raw = localStorage.getItem(VAULT_STORAGE_KEY);
+    if (!raw) return { discovery: INITIAL_VAULT_DISCOVERY, items: [] };
+    const parsed = JSON.parse(raw) as Partial<SavedVaultData>;
+    return {
+      discovery: {
+        ...INITIAL_VAULT_DISCOVERY,
+        ...(parsed.discovery ?? {}),
+      },
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+    };
+  } catch {
+    return { discovery: INITIAL_VAULT_DISCOVERY, items: [] };
+  }
+}
 
 function stageIndex(id: StageId): number {
   return STAGES.findIndex((s) => s.id === id);
@@ -57,6 +90,7 @@ function loadSavedState(): StudioProjectState {
 
 export default function App() {
   const [state, setState] = useState<StudioProjectState>(loadSavedState);
+  const [vault, setVault] = useState<SavedVaultData>(loadSavedVault);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
@@ -69,6 +103,9 @@ export default function App() {
   });
 
   // Loading & error states per stage
+  const [vaultLoading, setVaultLoading] = useState(false);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+
   const [trendsLoading, setTrendsLoading] = useState(false);
   const [trendsError, setTrendsError] = useState<string | null>(null);
   const trendsInFlightRef = useRef(false);
@@ -108,6 +145,95 @@ export default function App() {
       // ignore storage quota errors (e.g., if user attaches a very large local photo)
     }
   }, [state]);
+
+  // Persist 30-Day Content Vault in localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(vault));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [vault]);
+
+  const handleUpdateVaultDiscovery = (patch: Partial<VaultDiscoveryInput>) => {
+    setVault((prev) => ({
+      ...prev,
+      discovery: { ...prev.discovery, ...patch },
+    }));
+  };
+
+  const handleGenerateVaultPlan = async () => {
+    setVaultLoading(true);
+    setVaultError(null);
+    try {
+      const items = await fetchContentVaultPlan(vault.discovery);
+      setVault((prev) => ({
+        ...prev,
+        items,
+      }));
+    } catch (err) {
+      setVaultError(err instanceof Error ? err.message : 'Unable to generate your 12-video plan.');
+    } finally {
+      setVaultLoading(false);
+    }
+  };
+
+  const handleStartVaultCardWorkflow = (item: VaultVideoItem) => {
+    const mode: ProductionMode =
+      vault.discovery.primaryGoal === 'Grow a faceless page' ? 'reel' : 'ad';
+    const goalAndCta =
+      vault.discovery.primaryGoal === 'Offer AI video services to clients'
+        ? 'Book a Call'
+        : vault.discovery.primaryGoal === 'Grow a faceless page'
+        ? 'Sign Up / Follow'
+        : 'Shop Online';
+    const lookAndVibe =
+      item.pillar === 'Problem & Myth-Buster'
+        ? 'Bold & energetic commercial'
+        : item.pillar === 'Behind-the-Scenes & Value'
+        ? 'Warm & friendly lifestyle'
+        : 'Clean modern studio';
+
+    const prefilledDiscovery: DiscoveryAnswers = {
+      ...INITIAL_PROJECT_STATE.discovery,
+      mode,
+      productAndBenefit: `${item.topic} — Hook: ${item.hook} (Offering: ${vault.discovery.skillOrProduct})`,
+      targetCustomer: vault.discovery.audience,
+      goalAndCta,
+      existingAssets: 'Generate everything from scratch',
+      topicAndIdea: `${item.topic} — Opening hook: ${item.hook}`,
+      targetAudience: vault.discovery.audience,
+      viewerTakeaway: item.pillar === 'Offer & Trust Proof' ? 'Follow for more' : 'Save & share',
+      visualAnchor:
+        vault.discovery.primaryGoal === 'Grow a faceless page'
+          ? 'Purely scenic / object visuals'
+          : 'Consistent main character/host',
+      platform: 'Reels / Shorts / TikTok (Auto-sets 9:16)',
+      aspectRatio: '9:16',
+      duration: '30s Standard',
+      language: 'English',
+      lookAndVibe,
+    };
+
+    setTrendsError(null);
+    setConceptsError(null);
+    setScriptError(null);
+    setStoryboardError(null);
+    setFlowError(null);
+    setRefineError(null);
+    setLastRefinedLabel(null);
+
+    setState({
+      ...INITIAL_PROJECT_STATE,
+      currentStage: 'discovery',
+      highestUnlockedIndex: stageIndex('trends'),
+      activeVaultItemId: item.id,
+      discovery: prefilledDiscovery,
+      discoveryStepIndex: 7,
+      discoveryCompleted: true,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const navigateTo = useCallback((target: StageId) => {
     setState((prev) => ({
@@ -295,6 +421,22 @@ export default function App() {
           existingScript: tweakInstruction && state.script ? state.script : undefined,
         });
         setState((prev) => ({ ...prev, script }));
+        if (state.activeVaultItemId != null) {
+          const targetId = state.activeVaultItemId;
+          setVault((prev) => ({
+            ...prev,
+            items: prev.items.map((item) =>
+              item.id === targetId
+                ? {
+                    ...item,
+                    savedScript: script,
+                    status: item.savedFlowData ? 'ready' : item.status ?? 'pending',
+                    updatedAt: new Date().toISOString(),
+                  }
+                : item
+            ),
+          }));
+        }
       } catch (err) {
         setScriptError(err instanceof Error ? err.message : 'Unable to generate script.');
       } finally {
@@ -302,6 +444,7 @@ export default function App() {
       }
     },
     [
+      state.activeVaultItemId,
       state.concepts,
       state.selectedConceptId,
       state.discovery,
@@ -350,12 +493,36 @@ export default function App() {
         flowData,
         highestUnlockedIndex: Math.max(prev.highestUnlockedIndex, stageIndex('pack')),
       }));
+      if (state.activeVaultItemId != null) {
+        const targetId = state.activeVaultItemId;
+        setVault((prev) => ({
+          ...prev,
+          items: prev.items.map((item) =>
+            item.id === targetId
+              ? {
+                  ...item,
+                  savedScript: state.script ?? item.savedScript,
+                  savedFlowData: flowData,
+                  status: 'ready',
+                  updatedAt: new Date().toISOString(),
+                }
+              : item
+          ),
+        }));
+      }
     } catch (err) {
       setFlowError(err instanceof Error ? err.message : 'Unable to generate Google Flow prompts.');
     } finally {
       setFlowLoading(false);
     }
-  }, [state.concepts, state.selectedConceptId, state.discovery, state.script, state.storyboard]);
+  }, [
+    state.activeVaultItemId,
+    state.concepts,
+    state.selectedConceptId,
+    state.discovery,
+    state.script,
+    state.storyboard,
+  ]);
 
   const handleAttachLocalPhoto = (ingredientId: string, dataUrl: string | undefined) => {
     setState((prev) => {
@@ -392,18 +559,32 @@ export default function App() {
         instruction,
         isFlowEditPrompt,
       });
-      setState((prev) => {
-        if (!prev.flowData) return prev;
-        return {
-          ...prev,
-          flowData: {
-            ...prev.flowData,
-            shotCards: prev.flowData.shotCards.map((c) =>
-              c.sceneNumber === sceneNumber ? updated : c
-            ),
-          },
-        };
-      });
+      const nextFlowData = {
+        ...state.flowData,
+        shotCards: state.flowData.shotCards.map((c) =>
+          c.sceneNumber === sceneNumber ? updated : c
+        ),
+      };
+      setState((prev) => ({
+        ...prev,
+        flowData: nextFlowData,
+      }));
+      if (state.activeVaultItemId != null) {
+        const targetId = state.activeVaultItemId;
+        setVault((vPrev) => ({
+          ...vPrev,
+          items: vPrev.items.map((item) =>
+            item.id === targetId
+              ? {
+                  ...item,
+                  savedFlowData: nextFlowData,
+                  status: 'ready',
+                  updatedAt: new Date().toISOString(),
+                }
+              : item
+          ),
+        }));
+      }
       setLastRefinedLabel(`Updated Scene ${sceneNumber} (${updated.sceneTitle})`);
     } catch (err) {
       setRefineError(err instanceof Error ? err.message : 'Unable to refine this scene.');
@@ -425,18 +606,32 @@ export default function App() {
         ingredient: targetIng,
         instruction,
       });
-      setState((prev) => {
-        if (!prev.flowData) return prev;
-        return {
-          ...prev,
-          flowData: {
-            ...prev.flowData,
-            ingredients: prev.flowData.ingredients.map((i) =>
-              i.id === ingredientId ? updated : i
-            ),
-          },
-        };
-      });
+      const nextFlowData = {
+        ...state.flowData,
+        ingredients: state.flowData.ingredients.map((i) =>
+          i.id === ingredientId ? updated : i
+        ),
+      };
+      setState((prev) => ({
+        ...prev,
+        flowData: nextFlowData,
+      }));
+      if (state.activeVaultItemId != null) {
+        const targetId = state.activeVaultItemId;
+        setVault((vPrev) => ({
+          ...vPrev,
+          items: vPrev.items.map((item) =>
+            item.id === targetId
+              ? {
+                  ...item,
+                  savedFlowData: nextFlowData,
+                  status: 'ready',
+                  updatedAt: new Date().toISOString(),
+                }
+              : item
+          ),
+        }));
+      }
       setLastRefinedLabel(`Updated ${updated.type}: ${updated.name}`);
     } catch (err) {
       setRefineError(err instanceof Error ? err.message : 'Unable to refine this Ingredient.');
@@ -452,6 +647,11 @@ export default function App() {
       ? state.discovery.productAndBenefit || 'In-progress advertisement project'
       : state.discovery.topicAndIdea || 'In-progress reel production project';
 
+  const activeVaultItem =
+    state.activeVaultItemId != null
+      ? vault.items.find((item) => item.id === state.activeVaultItemId) ?? null
+      : null;
+
   return (
     <StudioShell
       currentStage={state.currentStage}
@@ -461,13 +661,49 @@ export default function App() {
       onResetProject={handleResetProject}
       darkMode={darkMode}
       onToggleDarkMode={() => setDarkMode((d) => !d)}
-      hasActiveProject={state.highestUnlockedIndex > 0}
+      hasActiveProject={state.highestUnlockedIndex > 1}
     >
+      {activeVaultItem && state.currentStage !== 'vault' && (
+        <div className="mb-6 rounded-xl border border-blue-200 dark:border-blue-900/70 bg-blue-50/70 dark:bg-blue-950/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-slate-700 dark:text-slate-200">
+            <strong className="font-semibold text-blue-700 dark:text-blue-300">
+              Vault Card #{activeVaultItem.id} ({activeVaultItem.week}):
+            </strong>{' '}
+            {activeVaultItem.topic}
+            {activeVaultItem.status === 'ready' && (
+              <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-300">
+                Ready ✅
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigateTo('vault')}
+            className="font-semibold text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Back to 30-Day Vault
+          </button>
+        </div>
+      )}
+
+      {state.currentStage === 'vault' && (
+        <ContentVaultStage
+          vaultDiscovery={vault.discovery}
+          vaultItems={vault.items}
+          loading={vaultLoading}
+          error={vaultError}
+          onUpdateVaultDiscovery={handleUpdateVaultDiscovery}
+          onGeneratePlan={handleGenerateVaultPlan}
+          onStartCardWorkflow={handleStartVaultCardWorkflow}
+          onOpenClassicStudio={() => navigateTo('welcome')}
+        />
+      )}
+
       {state.currentStage === 'welcome' && (
         <WelcomeScreen
           onSelectMode={handleSelectMode}
           onStartSample={handleStartSample}
-          hasInProgressProject={state.highestUnlockedIndex > 0}
+          hasInProgressProject={state.highestUnlockedIndex > 1}
           savedProjectSummary={savedProjectSummary}
           currentMode={state.discovery.mode}
           highestUnlockedStageLabel={highestStageObj.shortLabel}
@@ -546,9 +782,25 @@ export default function App() {
           loading={scriptLoading}
           error={scriptError}
           onGenerateScript={handleGenerateScript}
-          onUpdateScript={(updated: ScriptData) =>
-            setState((prev) => ({ ...prev, script: updated }))
-          }
+          onUpdateScript={(updated: ScriptData) => {
+            setState((prev) => ({ ...prev, script: updated }));
+            if (state.activeVaultItemId != null) {
+              const targetId = state.activeVaultItemId;
+              setVault((prev) => ({
+                ...prev,
+                items: prev.items.map((item) =>
+                  item.id === targetId
+                    ? {
+                        ...item,
+                        savedScript: updated,
+                        status: item.savedFlowData ? 'ready' : item.status ?? 'pending',
+                        updatedAt: new Date().toISOString(),
+                      }
+                    : item
+                ),
+              }));
+            }
+          }}
           onApproveAndContinue={() => {
             setState((prev) => ({ ...prev, scriptApproved: true }));
             navigateTo('storyboard');

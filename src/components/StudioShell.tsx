@@ -49,7 +49,7 @@ export function StudioShell({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => onSelectStage('welcome')}
+            onClick={() => onSelectStage('vault')}
             className="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"
           >
             AI VIDEO CREATIVE STUDIO

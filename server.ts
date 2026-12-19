@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import {
   ApiError,
   generateConcepts,
+  generateContentVaultPlan,
   generateFlowPrompts,
   generateScript,
   generateStoryboard,
@@ -21,6 +22,7 @@ import type {
   ScriptData,
   StoryboardScene,
   TrendItem,
+  VaultDiscoveryInput,
 } from './src/types/studio.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,6 +36,27 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  // Step 0 / Vault — Skill Discovery & 30-Day (12-Video) Content Vault
+  app.post('/api/studio/vault', async (req, res) => {
+    try {
+      const { skillOrProduct, audience, primaryGoal } = req.body as Partial<VaultDiscoveryInput>;
+      if (!skillOrProduct?.trim() || !audience?.trim() || !primaryGoal?.trim()) {
+        return res
+          .status(400)
+          .json({ error: 'Please answer all 3 discovery questions to generate your 12-video plan.' });
+      }
+      const items = await generateContentVaultPlan({
+        skillOrProduct: skillOrProduct.trim(),
+        audience: audience.trim(),
+        primaryGoal: primaryGoal.trim() as VaultDiscoveryInput['primaryGoal'],
+      });
+      res.json({ items });
+    } catch (err) {
+      const apiErr = err instanceof ApiError ? err : new ApiError(String(err));
+      res.status(apiErr.status).json({ error: apiErr.message, code: apiErr.code });
+    }
   });
 
   // Step 1.5 — Live Trend & News Pulse (Google Search Grounding)

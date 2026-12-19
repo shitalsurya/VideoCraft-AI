@@ -10,6 +10,9 @@ import type {
   StoryboardScene,
   TrendItem,
   TrendPulseData,
+  VaultDiscoveryInput,
+  VaultPillar,
+  VaultVideoItem,
 } from '../src/types/studio.js';
 
 const MODEL = 'gemini-3.5-flash-lite';
@@ -1020,4 +1023,95 @@ Preserve the exact id ("${ingredient.id}") and type ("${ingredient.type}"). Make
     type: ingredient.type,
     userUploadedImageUrl: ingredient.userUploadedImageUrl,
   };
+}
+
+function clampWords(text: string, maxWords: number): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return words.join(' ');
+  return words.slice(0, maxWords).join(' ');
+}
+
+export async function generateContentVaultPlan(
+  input: VaultDiscoveryInput
+): Promise<VaultVideoItem[]> {
+  const ai = getAiClient();
+
+  const weeks: VaultVideoItem['week'][] = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+  const pillars: VaultPillar[] = [
+    'Problem & Myth-Buster',
+    'Behind-the-Scenes & Value',
+    'Offer & Trust Proof',
+  ];
+
+  const response = await withRetry(() =>
+    ai.models.generateContent({
+      model: MODEL,
+      contents: `Create a 1-month (12-video) short-form video content plan organized across 4 weeks (3 videos per week) for this creator/business:
+
+Skill, Service, or Home Product: ${input.skillOrProduct}
+Ideal Buyer or Audience: ${input.audience}
+Primary Goal: ${input.primaryGoal}
+
+STRICT STRUCTURE (EXACTLY 12 ITEMS):
+- Week 1: id 1 (Problem & Myth-Buster), id 2 (Behind-the-Scenes & Value), id 3 (Offer & Trust Proof)
+- Week 2: id 4 (Problem & Myth-Buster), id 5 (Behind-the-Scenes & Value), id 6 (Offer & Trust Proof)
+- Week 3: id 7 (Problem & Myth-Buster), id 8 (Behind-the-Scenes & Value), id 9 (Offer & Trust Proof)
+- Week 4: id 10 (Problem & Myth-Buster), id 11 (Behind-the-Scenes & Value), id 12 (Offer & Trust Proof)
+
+STRICT COPY LIMITS FOR EVERY ITEM:
+- id: integer 1 through 12
+- week: exactly "Week 1", "Week 2", "Week 3", or "Week 4"
+- pillar: exactly "Problem & Myth-Buster", "Behind-the-Scenes & Value", or "Offer & Trust Proof"
+- topic: punchy, specific video topic — MAXIMUM 8 words
+- hook: scroll-stopping opening spoken line — MAXIMUM 15 words
+
+Make every week build progressively toward audience trust and conversions aligned with "${input.primaryGoal}". No duplicate ideas. Plain, vivid, beginner-friendly English.`,
+      config: {
+        systemInstruction:
+          'You are a short-form video strategist who builds practical 30-day content calendars for solo creators, home-product sellers, and AI video freelancers. Return a JSON array of 12 objects only.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              id: { type: Type.INTEGER },
+              week: { type: Type.STRING },
+              pillar: { type: Type.STRING },
+              topic: { type: Type.STRING },
+              hook: { type: Type.STRING },
+            },
+            required: ['id', 'week', 'pillar', 'topic', 'hook'],
+          },
+        },
+      },
+    })
+  );
+
+  const raw = JSON.parse((response.text ?? '[]').trim()) as Array<{
+    id?: number;
+    week?: string;
+    pillar?: string;
+    topic?: string;
+    hook?: string;
+  }>;
+
+  const list = Array.isArray(raw) ? raw : [];
+
+  return Array.from({ length: 12 }, (_, idx) => {
+    const item = list[idx] ?? {};
+    const week = weeks[Math.floor(idx / 3)];
+    const pillar = pillars[idx % 3];
+    return {
+      id: idx + 1,
+      week,
+      pillar,
+      topic: clampWords(item.topic || `${pillar}: Idea ${idx + 1}`, 8),
+      hook: clampWords(
+        item.hook || `Here is a quick shift every ${input.audience} needs today.`,
+        15
+      ),
+      status: 'pending' as const,
+    };
+  });
 }

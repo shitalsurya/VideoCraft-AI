@@ -1,6 +1,7 @@
 export type ProductionMode = 'ad' | 'reel';
 
 export type StageId =
+  | 'vault'
   | 'welcome'
   | 'discovery'
   | 'trends'
@@ -19,7 +20,13 @@ export interface StageMeta {
 }
 
 export const STAGES: StageMeta[] = [
-  { id: 'welcome', shortLabel: 'Welcome', fullLabel: 'Welcome & Mode', stepNumber: '0' },
+  {
+    id: 'vault',
+    shortLabel: '1. 30-Day Vault',
+    fullLabel: 'Step 1: Skill Discovery & 30-Day Content Vault',
+    stepNumber: '0',
+  },
+  { id: 'welcome', shortLabel: 'Studio Mode', fullLabel: 'Welcome & Mode', stepNumber: '0.5' },
   { id: 'discovery', shortLabel: '1. Discovery', fullLabel: '1. Guided Discovery', stepNumber: '1' },
   { id: 'trends', shortLabel: '1.5 Trend Pulse', fullLabel: '1.5 Live Trend Pulse', stepNumber: '1.5' },
   { id: 'concepts', shortLabel: '2. Concepts', fullLabel: '2. Creative Direction', stepNumber: '2' },
@@ -29,6 +36,34 @@ export const STAGES: StageMeta[] = [
   { id: 'refine', shortLabel: '6. Refine', fullLabel: '6. Modular Refinement', stepNumber: '6' },
   { id: 'pack', shortLabel: '7. Production Pack', fullLabel: '7. Final Production Pack', stepNumber: '7' },
 ];
+
+export type VaultGoal =
+  | 'Promote my own service/home product'
+  | 'Grow a faceless page'
+  | 'Offer AI video services to clients';
+
+export type VaultPillar =
+  | 'Problem & Myth-Buster'
+  | 'Behind-the-Scenes & Value'
+  | 'Offer & Trust Proof';
+
+export interface VaultDiscoveryInput {
+  skillOrProduct: string;
+  audience: string;
+  primaryGoal: VaultGoal;
+}
+
+export interface VaultVideoItem {
+  id: number;
+  week: 'Week 1' | 'Week 2' | 'Week 3' | 'Week 4';
+  pillar: VaultPillar;
+  topic: string;
+  hook: string;
+  status?: 'pending' | 'ready';
+  savedScript?: ScriptData;
+  savedFlowData?: FlowProductionData;
+  updatedAt?: string;
+}
 
 export interface DiscoveryAnswers {
   mode: ProductionMode;
@@ -188,6 +223,7 @@ export interface FlowProductionData {
 export interface StudioProjectState {
   currentStage: StageId;
   highestUnlockedIndex: number;
+  activeVaultItemId?: number | null;
   discovery: DiscoveryAnswers;
   discoveryStepIndex: number;
   discoveryCompleted: boolean;
@@ -220,8 +256,9 @@ export const INITIAL_DISCOVERY: DiscoveryAnswers = {
 };
 
 export const INITIAL_PROJECT_STATE: StudioProjectState = {
-  currentStage: 'welcome',
-  highestUnlockedIndex: 0,
+  currentStage: 'vault',
+  highestUnlockedIndex: 1,
+  activeVaultItemId: null,
   discovery: INITIAL_DISCOVERY,
   discoveryStepIndex: 0,
   discoveryCompleted: false,

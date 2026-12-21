@@ -70,6 +70,14 @@ function stageIndex(id: StageId): number {
   return STAGES.findIndex((s) => s.id === id);
 }
 
+function isFlowDataComplete(flowData: StudioProjectState['flowData'] | undefined): boolean {
+  return Boolean(
+    flowData &&
+      flowData.ingredients.length > 0 &&
+      flowData.shotCards.length > 0
+  );
+}
+
 function loadSavedState(): StudioProjectState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -430,7 +438,9 @@ export default function App() {
                 ? {
                     ...item,
                     savedScript: script,
-                    status: item.savedFlowData ? 'ready' : item.status ?? 'pending',
+                    status: isFlowDataComplete(item.savedFlowData)
+                      ? 'ready'
+                      : item.status ?? 'pending',
                     updatedAt: new Date().toISOString(),
                   }
                 : item
@@ -503,7 +513,7 @@ export default function App() {
                   ...item,
                   savedScript: state.script ?? item.savedScript,
                   savedFlowData: flowData,
-                  status: 'ready',
+                  status: isFlowDataComplete(flowData) ? 'ready' : 'pending',
                   updatedAt: new Date().toISOString(),
                 }
               : item
@@ -577,8 +587,9 @@ export default function App() {
             item.id === targetId
               ? {
                   ...item,
+                  savedScript: state.script ?? item.savedScript,
                   savedFlowData: nextFlowData,
-                  status: 'ready',
+                  status: isFlowDataComplete(nextFlowData) ? 'ready' : 'pending',
                   updatedAt: new Date().toISOString(),
                 }
               : item
@@ -624,8 +635,9 @@ export default function App() {
             item.id === targetId
               ? {
                   ...item,
+                  savedScript: state.script ?? item.savedScript,
                   savedFlowData: nextFlowData,
-                  status: 'ready',
+                  status: isFlowDataComplete(nextFlowData) ? 'ready' : 'pending',
                   updatedAt: new Date().toISOString(),
                 }
               : item
@@ -670,7 +682,8 @@ export default function App() {
               Vault Card #{activeVaultItem.id} ({activeVaultItem.week}):
             </strong>{' '}
             {activeVaultItem.topic}
-            {activeVaultItem.status === 'ready' && (
+            {(activeVaultItem.status === 'ready' ||
+              isFlowDataComplete(activeVaultItem.savedFlowData)) && (
               <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-300">
                 Ready ✅
               </span>
@@ -793,7 +806,9 @@ export default function App() {
                     ? {
                         ...item,
                         savedScript: updated,
-                        status: item.savedFlowData ? 'ready' : item.status ?? 'pending',
+                        status: isFlowDataComplete(item.savedFlowData)
+                          ? 'ready'
+                          : item.status ?? 'pending',
                         updatedAt: new Date().toISOString(),
                       }
                     : item

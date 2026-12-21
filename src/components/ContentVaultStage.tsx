@@ -9,7 +9,7 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
-import { buildVaultCsv, downloadTextFile } from '../lib/exportPack';
+import { buildVaultCsv, downloadTextFile, isVaultItemReady } from '../lib/exportPack';
 import type { VaultDiscoveryInput, VaultGoal, VaultPillar, VaultVideoItem } from '../types/studio';
 import { CopyButton, CopyPromptBox } from './CopyPromptBox';
 
@@ -80,7 +80,7 @@ export function ContentVaultStage({
     vaultDiscovery.audience.trim().length > 0 &&
     Boolean(vaultDiscovery.primaryGoal);
 
-  const readyCount = vaultItems.filter((item) => item.status === 'ready').length;
+  const readyCount = vaultItems.filter(isVaultItemReady).length;
   const filteredItems =
     selectedWeek === 'All'
       ? vaultItems
@@ -387,7 +387,9 @@ export function ContentVaultStage({
           {/* Responsive Card Grid: 1 column mobile, 3 columns desktop */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
             {filteredItems.map((item) => {
-              const isReady = item.status === 'ready';
+              const isReady = isVaultItemReady(item);
+              const phase1Count = item.savedFlowData?.ingredients.length ?? 0;
+              const phase2Count = item.savedFlowData?.shotCards.length ?? 0;
               return (
                 <article
                   key={item.id}
@@ -436,7 +438,7 @@ export function ContentVaultStage({
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>
-                          View Saved Script & {item.savedFlowData?.shotCards.length ?? 0} Prompts
+                          View Script, {phase1Count} Ref + {phase2Count} Scene Prompts
                         </span>
                       </button>
                     )}
@@ -519,21 +521,104 @@ export function ContentVaultStage({
               )}
 
               {previewItem.savedFlowData && (
-                <div className="space-y-3">
-                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                    Saved Google Flow Scene Prompts ({previewItem.savedFlowData.shotCards.length}{' '}
-                    Scenes)
-                  </h3>
-                  <div className="space-y-3">
-                    {previewItem.savedFlowData.shotCards.map((card) => (
-                      <CopyPromptBox
-                        key={card.sceneNumber}
-                        label={`Scene ${card.sceneNumber}: ${card.sceneTitle} (${card.recommendedFlowMode} · Camera: ${card.flowCameraControl})`}
-                        content={card.mainVideoPrompt}
-                      />
-                    ))}
-                  </div>
-                </div>
+                <>
+                  {previewItem.savedFlowData.ingredients.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        Phase 1: Reference Image Prompts ({previewItem.savedFlowData.ingredients.length}{' '}
+                        Assets)
+                      </h3>
+                      <div className="space-y-3">
+                        {previewItem.savedFlowData.ingredients.map((ing) => (
+                          <div
+                            key={ing.id}
+                            className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-blue-700 dark:text-blue-300">
+                                {ing.type}: {ing.name}
+                              </span>
+                              <span className="font-mono text-slate-500 dark:text-slate-400">
+                                Aspect Ratio {ing.aspectRatio}
+                              </span>
+                            </div>
+                            <CopyPromptBox label="Still Reference Image Prompt" content={ing.prompt} />
+                            {ing.flowDrawerNote && (
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {ing.flowDrawerNote}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {previewItem.savedFlowData.shotCards.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                        Phase 2: Google Flow Scene Shot Cards ({previewItem.savedFlowData.shotCards.length}{' '}
+                        Scenes)
+                      </h3>
+                      <div className="space-y-4">
+                        {previewItem.savedFlowData.shotCards.map((card) => (
+                          <div
+                            key={card.sceneNumber}
+                            className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  Scene {card.sceneNumber}: {card.sceneTitle}
+                                </span>
+                                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {card.estimatedDuration} · {card.recommendedFlowMode} · Camera:{' '}
+                                  {card.flowCameraControl}
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400">
+                                Attach Ingredients:{' '}
+                                {card.ingredientsToAttach.length > 0
+                                  ? card.ingredientsToAttach.join(', ')
+                                  : 'None'}
+                              </div>
+                            </div>
+
+                            <CopyPromptBox label="Main Video Prompt (Veo)" content={card.mainVideoPrompt} />
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <CopyPromptBox label="Start Frame Prompt" content={card.startFramePrompt} />
+                              <CopyPromptBox label="End Frame Prompt" content={card.endFramePrompt} />
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                              <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-3">
+                                <div className="font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                                  Veo Audio & SFX Cue
+                                </div>
+                                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {card.veoAudioAndSfxCue}
+                                </p>
+                              </div>
+                              <div className="rounded-lg bg-slate-50 dark:bg-slate-900/60 p-3">
+                                <div className="font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                                  Continuity Check
+                                </div>
+                                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {card.continuityCheck}
+                                </p>
+                              </div>
+                            </div>
+
+                            {card.flowEditPrompt && (
+                              <CopyPromptBox label="Flow Edit / Retouch Prompt" content={card.flowEditPrompt} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>

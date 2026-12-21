@@ -701,6 +701,7 @@ CRITICAL GOOGLE FLOW ENGINEERING RULES:
      a) "Character Reference" (or Host/Hands Reference if scenic/product-focused)
      b) "Product/Prop Reference" (the hero product, tool, or key visual prop)
      c) "Location Reference" (primary set/environment in empty neutral framing for lighting & architecture lock)
+   - For "Character Reference", explicitly specify exact age (e.g., "32-year-old woman"), skin tone, facial features, hair color/style, build, and exact clothing/wardrobe (colors, fabric, accessories) so every Phase 2 scene can match it verbatim.
    - Each image prompt must be crystal-clear, standalone, photorealistic/cinematic still-image copy ready to paste into an AI image generator (like Whisk / Imagen) or used as a photography reference for Google Flow's Ingredients drawer.
    - Note if the user already has real product/brand photos (${discovery.existingAssets || discovery.visualAnchor}).
 
@@ -708,10 +709,16 @@ CRITICAL GOOGLE FLOW ENGINEERING RULES:
    - recommendedFlowMode MUST be one of: "Text-to-Video", "Ingredients-to-Video", or "Frames-to-Video".
    - ingredientsToAttach: exact names of the Ingredients from Section A to attach in Flow (or empty array if Text-to-Video).
    - startFramePrompt & endFramePrompt: Provide concrete still-frame prompts whenever Frames-to-Video is recommended OR when exact opening/closing framing helps continuity; otherwise provide a clean opening anchor frame description and mark endFramePrompt as "Not required for this shot (single continuous motion)" when not needed.
-   - mainVideoPrompt: Clean, vivid visual & motion description written specifically for Veo inside Google Flow. DO NOT include conflicting camera movement jargon in mainVideoPrompt because camera movement is controlled via Flow's native Camera Control setting!
+   - mainVideoPrompt: MUST be 40–60 words, rich and cinematic, written specifically for Veo inside Google Flow. Every single scene's mainVideoPrompt MUST explicitly cover all 6 elements:
+     1) Subject details — whenever a person/host/hands appear, state the EXACT same age, skin tone, facial features, hair, and physical appearance defined in Section A's "Character Reference" verbatim (zero drift between scenes!).
+     2) Clothing — exact same wardrobe colors, garments, and accessories from Section A's "Character Reference".
+     3) Environment — specific set details, props, and background depth.
+     4) Lighting — light quality, direction, and color temperature (e.g., warm golden-hour key light, crisp softbox daylight).
+     5) Camera framing — shot size/angle only (e.g., tight close-up, medium chest-up shot, wide establishing frame, over-the-shoulder angle). DO NOT include conflicting camera movement verbs (like pan, dolly, zoom, orbit, tilt) inside mainVideoPrompt because camera movement is controlled via Flow's native Camera Control setting!
+     6) Mood — emotional tone, atmosphere, and visual polish (e.g., calm aspirational warmth, energetic crisp commercial polish).
    - flowCameraControl: A concise native Google Flow camera control label (e.g., "Slow Push In", "Pan Right", "Static", "Orbit Left", "Dolly Out", "Tilt Up").
    - veoAudioAndSfxCue: Natural ambient sound, foley SFX, music bed feel, and spoken/voiceover delivery cue for Veo native audio.
-   - continuityCheck: Specific 1-sentence visual check to verify before approving the clip (wardrobe, lighting temperature, prop placement, eyeline).
+   - continuityCheck: Specific 1-sentence visual check to verify before approving the clip (verify character age/appearance match, wardrobe, lighting temperature, prop placement, eyeline).
 
 3. Production Pack Extras:
    - consistencyChecklist: 5 concrete visual continuity rules specific to THIS project.
@@ -733,7 +740,11 @@ CRITICAL GOOGLE FLOW ENGINEERING RULES:
                   type: { type: Type.STRING },
                   name: { type: Type.STRING },
                   purpose: { type: Type.STRING },
-                  prompt: { type: Type.STRING },
+                  prompt: {
+                    type: Type.STRING,
+                    description:
+                      'Standalone photorealistic still-image prompt. For Character Reference, lock exact age, facial features, hair, skin tone, build, and clothing.',
+                  },
                   aspectRatio: { type: Type.STRING },
                   consistencyTips: { type: Type.STRING },
                   flowDrawerNote: { type: Type.STRING },
@@ -766,7 +777,11 @@ CRITICAL GOOGLE FLOW ENGINEERING RULES:
                   },
                   startFramePrompt: { type: Type.STRING },
                   endFramePrompt: { type: Type.STRING },
-                  mainVideoPrompt: { type: Type.STRING },
+                  mainVideoPrompt: {
+                    type: Type.STRING,
+                    description:
+                      'Rich, cinematic 40-60 word Veo prompt covering subject details (matching Character Reference exact age and appearance), clothing, environment, lighting, static camera framing (no camera movement verbs), and mood.',
+                  },
                   flowCameraControl: { type: Type.STRING },
                   veoAudioAndSfxCue: { type: Type.STRING },
                   continuityCheck: { type: Type.STRING },
@@ -881,9 +896,18 @@ export async function refineSingleScene(
   const ai = getAiClient();
   const brief = formatBriefSummary(discovery);
 
+  const characterRef = allIngredients.find((i) => i.type === 'Character Reference');
+  const ingredientsContext = allIngredients
+    .map((i) => `- ${i.name} (${i.type}): ${i.prompt}`)
+    .join('\n');
+
+  const characterLockRule = characterRef
+    ? `CHARACTER CONTINUITY LOCK (Phase 1 Character Reference — "${characterRef.name}"):\n${characterRef.prompt}\nWhenever the character/host appears, their exact age, facial features, hair, skin tone, and clothing in mainVideoPrompt MUST match this Character Reference verbatim.`
+    : `Keep subject age, appearance, and clothing 100% consistent with the Available Ingredients listed above.`;
+
   const extraRule = isFlowEditPrompt
-    ? `Specifically generate a concise, surgical "flowEditPrompt" instruction formatted for Google Flow's Edit/Retouch workflow (to tweak an already-generated clip without regenerating from scratch), while also refreshing any relevant prompt fields.`
-    : `Update the shot card cleanly to fulfill the refinement instruction while preserving continuity with the project's Ingredients and aspect ratio (${discovery.aspectRatio}). Keep mainVideoPrompt free of conflicting camera jargon—put camera motion in flowCameraControl.`;
+    ? `Specifically generate a concise, surgical "flowEditPrompt" instruction formatted for Google Flow's Edit/Retouch workflow (to tweak an already-generated clip without regenerating from scratch), while also updating mainVideoPrompt so it stays 40-60 words, rich and cinematic (covering subject details matching Character Reference exact age/appearance, clothing, environment, lighting, static camera framing without movement verbs, and mood).`
+    : `Update the shot card cleanly to fulfill the refinement instruction while preserving continuity with the project's Ingredients and aspect ratio (${discovery.aspectRatio}). mainVideoPrompt MUST be 40-60 words, rich and cinematic, covering subject details (exact age and appearance from Phase 1 Character Reference), clothing, environment, lighting, static camera framing (no camera movement verbs—put camera motion in flowCameraControl), and mood.`;
 
   const response = await withRetry(() =>
     ai.models.generateContent({
@@ -893,8 +917,10 @@ export async function refineSingleScene(
 Project Brief:
 ${brief}
 
-Available Ingredients:
-${allIngredients.map((i) => `- ${i.name} (${i.type})`).join('\n')}
+Available Ingredients (Phase 1 Reference Assets — full prompts):
+${ingredientsContext}
+
+${characterLockRule}
 
 Current Shot Card:
 ${JSON.stringify(shotCard, null, 2)}
@@ -905,7 +931,7 @@ Refinement Instruction:
 ${extraRule}`,
       config: {
         systemInstruction:
-          'You are a Google Flow shot supervisor performing surgical single-scene revisions. Return structured JSON for the single updated shot card only.',
+          'You are a Google Flow shot supervisor performing surgical single-scene revisions. Preserve exact character age, appearance, and clothing from Phase 1 Character Reference, and write rich 40-60 word cinematic mainVideoPrompts. Return structured JSON for the single updated shot card only.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -921,7 +947,11 @@ ${extraRule}`,
             },
             startFramePrompt: { type: Type.STRING },
             endFramePrompt: { type: Type.STRING },
-            mainVideoPrompt: { type: Type.STRING },
+            mainVideoPrompt: {
+              type: Type.STRING,
+              description:
+                'Rich, cinematic 40-60 word Veo prompt covering subject details (matching Character Reference exact age and appearance), clothing, environment, lighting, static camera framing (no camera movement verbs), and mood.',
+            },
             flowCameraControl: { type: Type.STRING },
             veoAudioAndSfxCue: { type: Type.STRING },
             continuityCheck: { type: Type.STRING },

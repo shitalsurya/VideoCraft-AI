@@ -194,6 +194,12 @@ function escapeCsvCell(value: unknown): string {
   return safe;
 }
 
+export function isVaultItemReady(item: VaultVideoItem): boolean {
+  const hasPhase1 = (item.savedFlowData?.ingredients?.length ?? 0) > 0;
+  const hasPhase2 = (item.savedFlowData?.shotCards?.length ?? 0) > 0;
+  return item.status === 'ready' || (hasPhase1 && hasPhase2);
+}
+
 export function buildVaultCsv(
   items: VaultVideoItem[],
   discovery: VaultDiscoveryInput
@@ -210,7 +216,11 @@ export function buildVaultCsv(
     'Primary Goal',
     'Saved Script Title',
     'Saved Script Voiceover',
-    'Saved Scene Prompts Count',
+    'Phase 1 Ingredient Prompts Count',
+    'Phase 1 Reference Image Prompts',
+    'Phase 2 Scene Shot Cards Count',
+    'Phase 2 Main Video Prompts',
+    'Phase 2 Google Flow Shot Cards (Full)',
     'Last Updated',
   ];
 
@@ -218,19 +228,58 @@ export function buildVaultCsv(
     const scriptVo = item.savedScript
       ? item.savedScript.scenes.map((s) => `[${s.timecode}] ${s.voiceover}`).join(' | ')
       : '';
+
+    const ingredients = item.savedFlowData?.ingredients ?? [];
+    const phase1Prompts = ingredients
+      .map(
+        (ing) =>
+          `[${ing.type}] ${ing.name} (${ing.aspectRatio}): ${ing.prompt} (Flow Drawer: ${ing.flowDrawerNote})`
+      )
+      .join(' || ');
+
+    const shotCards = item.savedFlowData?.shotCards ?? [];
+    const phase2MainPrompts = shotCards
+      .map((card) => `Scene ${card.sceneNumber} (${card.sceneTitle}): ${card.mainVideoPrompt}`)
+      .join(' || ');
+
+    const phase2FullCards = shotCards
+      .map((card) => {
+        const parts = [
+          `Scene ${card.sceneNumber}: ${card.sceneTitle}`,
+          `Duration: ${card.estimatedDuration}`,
+          `Flow Mode: ${card.recommendedFlowMode}`,
+          `Ingredients to Attach: ${card.ingredientsToAttach.length ? card.ingredientsToAttach.join(', ') : 'None'}`,
+          `Camera Control: ${card.flowCameraControl}`,
+          `Start Frame Prompt: ${card.startFramePrompt}`,
+          `End Frame Prompt: ${card.endFramePrompt}`,
+          `Main Video Prompt: ${card.mainVideoPrompt}`,
+          `Audio/SFX Cue: ${card.veoAudioAndSfxCue}`,
+          `Continuity Check: ${card.continuityCheck}`,
+        ];
+        if (card.flowEditPrompt) {
+          parts.push(`Flow Edit Prompt: ${card.flowEditPrompt}`);
+        }
+        return parts.join(' | ');
+      })
+      .join(' || ');
+
     return [
       item.id,
       item.week,
       item.pillar,
       item.topic,
       item.hook,
-      item.status === 'ready' ? 'Ready' : 'Planned',
+      isVaultItemReady(item) ? 'Ready' : 'Planned',
       discovery.skillOrProduct,
       discovery.audience,
       discovery.primaryGoal,
       item.savedScript?.title ?? '',
       scriptVo,
-      item.savedFlowData?.shotCards.length ?? 0,
+      ingredients.length,
+      phase1Prompts,
+      shotCards.length,
+      phase2MainPrompts,
+      phase2FullCards,
       item.updatedAt ? new Date(item.updatedAt).toLocaleString() : '',
     ]
       .map(escapeCsvCell)

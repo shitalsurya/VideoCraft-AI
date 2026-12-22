@@ -50,9 +50,9 @@ export function StudioShell({
           <button
             type="button"
             onClick={() => onSelectStage('vault')}
-            className="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"
+            className="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 rounded"
           >
-            AI VIDEO CREATIVE STUDIO
+            VideoCraft AI – Your AI-Powered Content Studio
           </button>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
